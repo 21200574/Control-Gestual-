@@ -1,0 +1,11 @@
+{
+  "name": "practica-5-1-cv-iot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Laboratorio de visión por computadora para IoT (práctica 5.1). Sin dependencias de compilación.",
+  "scripts": {
+    "test": "node --test tests/gesture-engine.test.mjs tests/command-controller.test.mjs tests/api-client.test.mjs",
+    "start": "python -m http.server 8080"
+  }
+}
