@@ -8,6 +8,18 @@ import * as api from './api-client.js';
 import { crearWs, resumirEvento } from './ws-client.js';
 import * as ui from './ui.js';
 
+// Gemelo digital 3D (práctica 5.4): pantallita con el modelo de la excavadora.
+let gemelo = null;
+const nombreDeId = id => { const k = Object.entries(catalogo?.ids ?? {}).find(([, v]) => v.id_comando === id)?.[0]; return k ? ETIQUETA[k] : null; };
+function sincronizarGemelo(estado) {
+  if (!gemelo) return;
+  const g = gemelo.estado();
+  const real = estado === ESTADOS.ARMADO || estado === ESTADOS.ENVIANDO;
+  if (estado === ESTADOS.ERROR) { if (g.modo === 'REAL') gemelo.falla('error del control'); return; }
+  if (real && !(g.modo === 'REAL' && g.armado)) gemelo.armarReal();
+  if (!real && g.modo === 'REAL') gemelo.usarDemo();
+}
+
 const $ = id => document.getElementById(id);
 const video = $('video'), canvas = $('lienzo'), ctx = canvas.getContext('2d');
 
@@ -32,6 +44,7 @@ const controlador = crearControlador({
     return enviarComando(clave);
   },
   onEstado: ({ estado, activo, candidato, bloqueado }) => {
+    sincronizarGemelo(estado);
     ui.estadoControlador(estado, activo, candidato, bloqueado);
     $('btn-rearme').hidden = estado !== ESTADOS.ERROR;
     if (estado === ESTADOS.ERROR || estado === ESTADOS.DESARMADO) ui.marcar('sw-envio', false);
@@ -39,6 +52,7 @@ const controlador = crearControlador({
   },
   onComando: c => {
     const nombre = ETIQUETA[c.clave] ?? c.clave;
+    if (c.tipo === 'simulado' && ETIQUETA[c.clave] && !['luz', 'silencio', 'demo'].includes(c.clave)) gemelo?.local(ETIQUETA[c.clave], 'gestos', 0);
     if (c.tipo === 'simulado') { ui.comando(`${nombre} (simulado, modo local)`); ui.http('— (modo local: no se envió)'); ui.log(`LOCAL: ${nombre}${c.motivo ? ` · ${c.motivo}` : ''}`); }
     if (c.tipo === 'solicitado') {
       ultimaSolicitud = { clave: c.clave, id_comando: catalogo?.ids[c.clave]?.id_comando ?? null };
@@ -218,9 +232,11 @@ const ws = crearWs({
     ui.pastilla('p-wss', e === 'en_linea' ? 'ok' : e === 'conectando' || e === 'reconectando' ? 'aviso' : 'mal',
       ({ en_linea: 'En línea', conectando: 'Conectando…', reconectando: 'Reconectando…', desconectado: 'Desconectado', rechazado: 'Rechazado' })[e] ?? e);
     if (e !== 'en_linea' && esEnvioReal()) controlador.fallar('WSS no disponible');
+    if (e !== 'en_linea' && gemelo?.estado().modo === 'REAL') gemelo.falla('WSS no disponible');
     ui.log(`WSS: ${e}`, e === 'en_linea' ? 'ok' : 'aviso');
   },
   onEvento: m => {
+    gemelo?.evento(m);
     if (m.tipo === 'estado_inicial') return ui.log('WSS: estado inicial recibido');
     const r = resumirEvento(m);
     if (r.id_vehiculo !== null && r.id_vehiculo !== cfg.VEHICLE_ID) return;       // otro vehículo
@@ -378,3 +394,7 @@ ui.sesion(null);
 const incompat = compatible();
 if (incompat) { ui.mensajeCamara(incompat, true); ui.habilitar('btn-iniciar', false); ui.log(incompat, 'mal'); }
 ui.log('Aplicación lista. Inicia desarmada y en modo local. No se graba ni se envía video.');
+import('./twin/mini-gemelo.js?v=18')
+  .then(m => m.montarGemelo({ contenedor: $('gemelo-slot'), idVehiculo: () => cfg.VEHICLE_ID, nombrePorId: nombreDeId, onAviso: a => ui.log(`Gemelo: ${a}`, 'aviso') }))
+  .then(g => { gemelo = g; sincronizarGemelo(controlador.obtener().estado); ui.log('Gemelo digital 3D cargado (modo local = simulación).', 'ok'); })
+  .catch(e => ui.log(`No se pudo cargar el gemelo 3D: ${e.message}`, 'mal'));
