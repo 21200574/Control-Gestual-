@@ -13,7 +13,7 @@
 //  * Las respuestas tardías de solicitudes anteriores a un DETENER se ignoran.
 //  * Ante un error se desarma, se descartan órdenes pendientes y NO se reenvía nada al reconectar.
 
-import { ambosPunos } from './gesture-engine.js';
+import { ambosPunos } from './gesture-engine.js?v=18';
 
 export const ESTADOS = Object.freeze({
   DESARMADO: 'DESARMADO', LOCAL: 'LOCAL', ARMADO: 'ARMADO', ENVIANDO: 'ENVIANDO', ERROR: 'ERROR',

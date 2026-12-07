@@ -1,12 +1,12 @@
 // Orquestación: cámara → MediaPipe → motor de gestos → controlador → REST/WSS → interfaz.
-import { CONFIG, ETIQUETA } from './config.js';
-import { crearCamara, compatible } from './camera.js';
-import { crearRastreador, CONEXIONES } from './hand-tracker.js';
-import { calibrar, clasificarMano } from './gesture-engine.js';
-import { crearControlador, ESTADOS } from './command-controller.js';
-import * as api from './api-client.js';
-import { crearWs, resumirEvento } from './ws-client.js';
-import * as ui from './ui.js';
+import { CONFIG, ETIQUETA } from './config.js?v=18';
+import { crearCamara, compatible } from './camera.js?v=18';
+import { crearRastreador, CONEXIONES } from './hand-tracker.js?v=18';
+import { calibrar, clasificarMano } from './gesture-engine.js?v=18';
+import { crearControlador, ESTADOS } from './command-controller.js?v=18';
+import * as api from './api-client.js?v=18';
+import { crearWs, resumirEvento } from './ws-client.js?v=18';
+import * as ui from './ui.js?v=18';
 
 // Gemelo digital 3D (práctica 5.4): pantallita con el modelo de la excavadora.
 let gemelo = null;
