@@ -7,6 +7,7 @@ import { crearControlador, ESTADOS } from './command-controller.js?v=18';
 import * as api from './api-client.js?v=18';
 import { crearWs, resumirEvento } from './ws-client.js?v=18';
 import * as ui from './ui.js?v=18';
+import { crearAcceso, validarRol } from './acceso.js?v=19';
 
 // Gemelo digital 3D (práctica 5.4): pantallita con el modelo de la excavadora.
 let gemelo = null;
@@ -254,21 +255,27 @@ const ws = crearWs({
 
 const esEnvioReal = () => [ESTADOS.ARMADO, ESTADOS.ENVIANDO].includes(controlador.obtener().estado);
 
-async function abrirSesion(promesa) {
-  ui.habilitar('btn-login', false); ui.habilitar('btn-invitado', false);
-  try {
-    const r = await promesa;
+// Inicio de sesión desde la ventana «Iniciar sesión» (igual que Control IoT).
+// rolEsperado: el tipo de cuenta elegido (Administrador, Cliente o Invitado).
+async function abrirSesion(promesa, rolEsperado) {
+  const r = await promesa;
+  const malRol = validarRol(r.usuario, rolEsperado);
+  if (malRol) {
     api.setToken(r.token);
-    ui.sesion(r.usuario);
+    try { await api.cerrarSesion(); } catch { /* el token caduca solo */ }
+    api.setToken('');
+    throw new Error(malRol);
+  }
+  try {
+    api.setToken(r.token);
+    ui.sesion(r.usuario); acceso.usuario(r.usuario);
     ui.log(`Sesión iniciada como ${r.usuario.rol}.`, 'ok');
     await cargarCatalogo();
     ws.iniciar(api.getToken());
   } catch (e) {
-    api.setToken('');
+    api.setToken(''); ui.sesion(null); acceso.usuario(null);
     ui.log(`Acceso: ${e.message}`, 'mal');
-    $('sesion-error').textContent = e.message;
-  } finally {
-    ui.habilitar('btn-login', true); ui.habilitar('btn-invitado', true);
+    throw e;
   }
 }
 
@@ -288,18 +295,17 @@ async function cargarCatalogo() {
   if (catalogo.faltan.length) ui.log(`Faltan en el catálogo: ${catalogo.faltan.map(k => ETIQUETA[k] ?? k).join(', ')}. Esos gestos no se enviarán.`, 'aviso');
 }
 
-$('sesion-form').addEventListener('submit', e => {
-  e.preventDefault(); $('sesion-error').textContent = '';
-  abrirSesion(api.login($('correo').value.trim(), $('clave').value));
-  $('clave').value = '';
-});
-$('btn-invitado').addEventListener('click', () => { $('sesion-error').textContent = ''; abrirSesion(api.entrarInvitado()); });
-$('btn-salir').addEventListener('click', async () => {
+async function cerrarSesion() {
   controlador.desarmar('sesión cerrada'); ui.marcar('sw-envio', false);
   ws.detener();
   try { await api.cerrarSesion(); } catch { /* el token caduca solo */ }
   api.setToken(''); catalogo = null; enviarComando = null;
-  ui.sesion(null); ui.log('Sesión cerrada.', 'aviso');
+  ui.sesion(null); acceso.usuario(null); ui.log('Sesión cerrada.', 'aviso');
+}
+
+const acceso = crearAcceso({
+  entrar: ({ rol, correo, clave }) => abrirSesion(rol === 'INVITADO' ? api.entrarInvitado() : api.login(correo, clave), rol),
+  salir: cerrarSesion,
 });
 
 // Salud real: API (GET /) y RDS (GET /salud/bd). Sin diagnóstico de RDS → «Sin verificar».
@@ -391,6 +397,7 @@ ui.pastilla('p-wss', 'inactivo', 'Desconectado');
 ui.pastilla('p-api', 'aviso', 'Comprobando…');
 ui.pastilla('p-rds', 'inactivo', 'Sin verificar');
 ui.sesion(null);
+acceso.abrir();                                   // igual que Control IoT: al entrar se pide la sesión
 const incompat = compatible();
 if (incompat) { ui.mensajeCamara(incompat, true); ui.habilitar('btn-iniciar', false); ui.log(incompat, 'mal'); }
 ui.log('Aplicación lista. Inicia desarmada y en modo local. No se graba ni se envía video.');

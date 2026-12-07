@@ -47,10 +47,9 @@ export function mensajeCamara(texto, error = false) {
 export function habilitar(id, si) { $(id).disabled = !si; }
 export function marcar(id, valor) { $(id).checked = valor; }
 
+// La ventana de acceso (acceso.js) pinta el botón y los datos; aquí solo se marca la página.
 export function sesion(usuario) {
-  $('sesion-form').hidden = Boolean(usuario);
-  $('sesion-info').hidden = !usuario;
-  $('sesion-nombre').textContent = usuario ? `${usuario.nombre} (${usuario.rol})` : '';
+  document.body.dataset.sesion = usuario ? 'si' : 'no';
 }
 
 // Dibujo de referencia de una mano (SVG creado con createElementNS, sin innerHTML).
