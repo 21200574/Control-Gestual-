@@ -294,3 +294,6 @@ dialog .key.go.quiet{border-color:var(--line);background:var(--field)}
 .controles{align-items:stretch}
 .fila-cam .key{white-space:nowrap;font-size:.82rem}
 .leyenda{max-width:720px}
+/* En teléfono el desenfoque del panel convertía a DETENER en «fijo dentro del panel» y tapaba los
+   interruptores. Sin desenfoque, DETENER queda fijo abajo de la pantalla como se quiere. */
+@media (max-width:900px){.panel{backdrop-filter:none;-webkit-backdrop-filter:none}}

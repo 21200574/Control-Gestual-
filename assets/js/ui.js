@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 
 export function pastilla(id, estado, texto) {
   const el = $(id);
+  if (!el) return;                                  // pastilla quitada de la cabecera
   el.dataset.estado = estado;                       // ok | mal | aviso | inactivo
   el.querySelector('.valor').textContent = texto;
 }

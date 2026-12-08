@@ -1,13 +1,13 @@
 // Orquestación: cámara → MediaPipe → motor de gestos → controlador → REST/WSS → interfaz.
-import { CONFIG, ETIQUETA } from './config.js?v=18';
-import { crearCamara, compatible } from './camera.js?v=18';
-import { crearRastreador, CONEXIONES } from './hand-tracker.js?v=18';
-import { calibrar, clasificarMano } from './gesture-engine.js?v=18';
-import { crearControlador, ESTADOS } from './command-controller.js?v=18';
-import * as api from './api-client.js?v=18';
-import { crearWs, resumirEvento } from './ws-client.js?v=18';
-import * as ui from './ui.js?v=18';
-import { crearAcceso, validarRol } from './acceso.js?v=19';
+import { CONFIG, ETIQUETA } from './config.js?v=20';
+import { crearCamara, compatible } from './camera.js?v=20';
+import { crearRastreador, CONEXIONES } from './hand-tracker.js?v=20';
+import { calibrar, clasificarMano } from './gesture-engine.js?v=20';
+import { crearControlador, ESTADOS } from './command-controller.js?v=20';
+import * as api from './api-client.js?v=20';
+import { crearWs, resumirEvento } from './ws-client.js?v=20';
+import * as ui from './ui.js?v=20';
+import { crearAcceso, validarRol } from './acceso.js?v=20';
 
 // Gemelo digital 3D (práctica 5.4): pantallita con el modelo de la excavadora.
 let gemelo = null;
@@ -308,13 +308,10 @@ const acceso = crearAcceso({
   salir: cerrarSesion,
 });
 
-// Salud real: API (GET /) y RDS (GET /salud/bd). Sin diagnóstico de RDS → «Sin verificar».
+// Salud real de la API (GET /).
 async function salud() {
   try { await api.ping(cfg.HEALTH_PATH); apiOk = true; ui.pastilla('p-api', 'ok', 'Disponible'); }
   catch { apiOk = false; ui.pastilla('p-api', 'mal', 'No disponible'); if (esEnvioReal()) controlador.fallar('API no disponible'); }
-  if (!apiOk || !cfg.DB_HEALTH_PATH) return ui.pastilla('p-rds', 'inactivo', 'Sin verificar');
-  try { await api.ping(cfg.DB_HEALTH_PATH); ui.pastilla('p-rds', 'ok', 'Disponible'); }
-  catch (e) { ui.pastilla('p-rds', e.status === 404 ? 'inactivo' : 'mal', e.status === 404 ? 'Sin verificar' : 'No disponible'); }
 }
 salud(); setInterval(salud, cfg.HEALTH_EVERY_MS);
 
@@ -395,13 +392,12 @@ ui.estadoControlador(ESTADOS.DESARMADO, null, null, false);
 ui.pastilla('p-camara', 'inactivo', 'Cerrada');
 ui.pastilla('p-wss', 'inactivo', 'Desconectado');
 ui.pastilla('p-api', 'aviso', 'Comprobando…');
-ui.pastilla('p-rds', 'inactivo', 'Sin verificar');
 ui.sesion(null);
 acceso.abrir();                                   // igual que Control IoT: al entrar se pide la sesión
 const incompat = compatible();
 if (incompat) { ui.mensajeCamara(incompat, true); ui.habilitar('btn-iniciar', false); ui.log(incompat, 'mal'); }
 ui.log('Aplicación lista. Inicia desarmada y en modo local. No se graba ni se envía video.');
-import('./twin/mini-gemelo.js?v=18')
+import('./twin/mini-gemelo.js?v=20')
   .then(m => m.montarGemelo({ contenedor: $('gemelo-slot'), idVehiculo: () => cfg.VEHICLE_ID, nombrePorId: nombreDeId, onAviso: a => ui.log(`Gemelo: ${a}`, 'aviso') }))
   .then(g => { gemelo = g; sincronizarGemelo(controlador.obtener().estado); ui.log('Gemelo digital 3D cargado (modo local = simulación).', 'ok'); })
   .catch(e => ui.log(`No se pudo cargar el gemelo 3D: ${e.message}`, 'mal'));
